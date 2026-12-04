@@ -1,11 +1,11 @@
 <script lang="ts">
   import Icon from './Icon.svelte'
-  import { money, quantity, sessionDate, sheetMoney, type Player, type Session } from './sheets'
+  import { isSessionComplete, money, quantity, sessionDate, sheetMoney, type Player, type Session } from './sheets'
 
   let { session, selected, onToggle }: { session: Session; selected: string[]; onToggle: (id: string) => void } = $props()
   let expanded = $state(false)
   const paidCount = $derived(session.players.filter((player) => player.paid).length)
-  const complete = $derived(session.players.length > 0 && paidCount === session.players.length)
+  const complete = $derived(isSessionComplete(session))
   const detailsId = $derived(`costs-${session.id}`)
 </script>
 

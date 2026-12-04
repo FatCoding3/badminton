@@ -21,6 +21,29 @@ export type Session = {
 
 export type SheetData = { sessions: Session[]; receiving: ReceivingAccount }
 
+export function isSessionComplete(session: Session) {
+  return session.players.length > 0 && session.players.every((player) => player.paid)
+}
+
+export function dashboardSessions(sessions: Session[]) {
+  // The sheet parser already places the newest dates first.
+  const sessionsByDate = new Map<number, Session[]>()
+  for (const session of sessions) {
+    const date = session.date.getTime()
+    const day = sessionsByDate.get(date)
+    if (day) day.push(session)
+    else sessionsByDate.set(date, [session])
+  }
+
+  const unfinished: Session[][] = []
+  const finished: Session[][] = []
+  for (const day of sessionsByDate.values()) {
+    if (day.every(isSessionComplete)) finished.push(day)
+    else unfinished.push(day)
+  }
+  return [...unfinished, ...finished.slice(0, 2)].flat()
+}
+
 const columnIds = 'ABCDEFGHIJKLMN'
 const vnd = (thousands: number) => Math.round(thousands * 1000)
 const numeric = (value: CellValue) => typeof value === 'number' && Number.isFinite(value) ? value : null

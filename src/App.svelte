@@ -4,7 +4,7 @@
   import PaymentPanel from './lib/PaymentPanel.svelte'
   import SessionCard from './lib/SessionCard.svelte'
   import { paymentMemo, type PaymentEntry } from './lib/payment'
-  import { fetchSheet, money, sessionDate, sheetEndpoint, type SheetData } from './lib/sheets'
+  import { dashboardSessions, fetchSheet, money, sessionDate, sheetEndpoint, type SheetData } from './lib/sheets'
 
   const base = import.meta.env.BASE_URL
   const transferUrl = `${base}transfer`
@@ -28,6 +28,7 @@
   let heading: HTMLHeadingElement | undefined = $state()
 
   const sessions = $derived(data?.sessions ?? [])
+  const displayedSessions = $derived(dashboardSessions(sessions))
   const selectionOrder = $derived(new Map(selected.map((id, index) => [id, index])))
   const entries = $derived<PaymentEntry[]>(sessions.flatMap((session) => {
     const amount = session.share
@@ -183,7 +184,7 @@
     <div class="dashboard-grid">
       <section class="sessions" aria-label="Danh sách buổi chơi" aria-busy={loading}>
         {@render feedback()}
-        {#each sessions as session (session.id)}
+        {#each displayedSessions as session (session.id)}
           <SessionCard {session} {selected} onToggle={toggle} />
         {:else}
           {#if data && !loading && !error}
