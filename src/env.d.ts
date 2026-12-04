@@ -1,0 +1,2 @@
+declare const __GOOGLE_SHEET_DATA_LINK__: string
+declare const __VIETQR_REFERENCE_PAYLOAD__: string
