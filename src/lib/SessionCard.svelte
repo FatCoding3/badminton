@@ -1,13 +1,12 @@
 <script lang="ts">
   import Icon from './Icon.svelte'
-  import { money, sessionDate, sheetMoney, type Player, type Session } from './sheets'
+  import { money, quantity, sessionDate, sheetMoney, type Player, type Session } from './sheets'
 
   let { session, selected, onToggle }: { session: Session; selected: string[]; onToggle: (id: string) => void } = $props()
   let expanded = $state(false)
   const paidCount = $derived(session.players.filter((player) => player.paid).length)
   const complete = $derived(session.players.length > 0 && paidCount === session.players.length)
   const detailsId = $derived(`costs-${session.id}`)
-  const quantity = new Intl.NumberFormat('vi-VN')
 </script>
 
 {#snippet playerLabel(player: Player)}
@@ -42,7 +41,7 @@
         <thead><tr><th scope="col">Đơn giá / giờ</th><th scope="col">Số sân</th><th scope="col">Số giờ</th></tr></thead>
         <tbody>
           {#each session.courts as item}
-            <tr><td>{sheetMoney(item.rate)}</td><td>{quantity.format(item.courts)}</td><td>{quantity.format(item.hours)}</td></tr>
+            <tr><td>{sheetMoney(item.rate)}</td><td>{quantity(item.courts)}</td><td>{quantity(item.hours)}</td></tr>
           {:else}
             <tr><td colspan="3">—</td></tr>
           {/each}
@@ -57,7 +56,7 @@
         <thead><tr><th scope="col">Đơn giá / quả</th><th scope="col">Số cầu</th></tr></thead>
         <tbody>
           {#each session.shuttles as item}
-            <tr><td>{sheetMoney(item.rate)}</td><td>{quantity.format(item.quantity)}</td></tr>
+            <tr><td>{sheetMoney(item.rate)}</td><td>{quantity(item.quantity)}</td></tr>
           {:else}
             <tr><td colspan="2">—</td></tr>
           {/each}

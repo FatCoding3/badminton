@@ -2,7 +2,7 @@ import { readReceivingAccount, type ReceivingAccount } from './banks'
 
 type CellValue = string | number | boolean | null
 type Row = { c: ({ v: CellValue } | null)[] }
-type SheetTable = { cols: { id: string }[]; rows: Row[] }
+type SheetTable = { cols: { id: string; label?: string }[]; rows: Row[] }
 type SheetResponse = { status: string; table?: SheetTable }
 
 export type CourtRate = { rate: number; courts: number; hours: number }
@@ -109,7 +109,7 @@ export function sheetEndpoint(link: string) {
   const url = new URL(link)
   const sheet = url.pathname.match(/^\/spreadsheets\/d\/([\w-]+)(?:\/|$)/)
   if (url.origin !== 'https://docs.google.com' || !sheet) throw new Error('Đường dẫn Google Sheets không hợp lệ.')
-  const query = new URLSearchParams({ range: 'A:Q', headers: '1', tqx: 'out:json' })
+  const query = new URLSearchParams({ range: 'A:S', headers: '1', tqx: 'out:json' })
   const gid = url.searchParams.get('gid') ?? new URLSearchParams(url.hash.slice(1)).get('gid')
   if (gid) query.set('gid', gid)
   return `${url.origin}/spreadsheets/d/${sheet[1]}/gviz/tq?${query}`
@@ -129,9 +129,12 @@ export async function fetchSheet(link: string): Promise<SheetData> {
   const result = JSON.parse(wrapped[1]) as SheetResponse
   if (result.status !== 'ok' || !result.table) throw new Error('Google Sheets không trả về dữ liệu. Hãy kiểm tra đường dẫn và quyền xem.')
   const { cols, rows } = result.table
-  const first = rows[0]?.c
-  const bank = first?.[cols.findIndex((column) => column.id === 'P')]?.v
-  const account = first?.[cols.findIndex((column) => column.id === 'Q')]?.v
+  // With headers=1, Google Sheets returns row 1 as column labels.
+  const heading = (id: string) => cols.find((column) => column.id === id)?.label?.trim() ?? ''
+  const receivingInHeader = heading('R').toLocaleLowerCase('vi') === 'số tài khoản'
+  const firstValue = (id: string) => rows[0]?.c[cols.findIndex((column) => column.id === id)]?.v
+  const bank = receivingInHeader ? heading('Q') : firstValue('P')
+  const account = receivingInHeader ? heading('S') : firstValue('Q')
   const accountText = typeof account === 'string' || (typeof account === 'number' && Number.isSafeInteger(account))
     ? String(account)
     : ''
@@ -143,7 +146,14 @@ export async function fetchSheet(link: string): Promise<SheetData> {
 }
 
 const moneyFormatter = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
+const quantityFormatter = new Intl.NumberFormat('vi-VN')
 const dateFormatter = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
-export const money = (value: number) => moneyFormatter.format(value)
+
+function formatNumber(formatter: Intl.NumberFormat, value: number) {
+  return formatter.formatToParts(value).map((part) => part.type === 'group' ? '\u00a0' : part.value).join('')
+}
+
+export const money = (value: number) => formatNumber(moneyFormatter, value)
+export const quantity = (value: number) => formatNumber(quantityFormatter, value)
 export const sheetMoney = (value: number) => money(vnd(value))
 export const sessionDate = (date: Date) => dateFormatter.format(date).replace(/^./u, (letter) => letter.toLocaleUpperCase('vi'))
