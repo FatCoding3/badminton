@@ -46,7 +46,13 @@ const banks = [
   ["970457", "Woori", "WVN", "Ngân hàng TNHH MTV Woori Việt Nam"],
   ["970462", "KookminHN", "KBHN", "Ngân hàng Kookmin - Chi nhánh Hà Nội"],
   ["970463", "KookminHCM", "KBHCM", "Ngân hàng Kookmin - Chi nhánh Thành phố Hồ Chí Minh"],
-]
+] as const
+
+type BankBin = (typeof banks)[number][0]
+
+export const bankNamesByBin = Object.fromEntries(
+  banks.map(([bin, shortName, code, fullName]) => [bin, { shortName, code, fullName: fullName.normalize('NFC') }]),
+) as Record<BankBin, { shortName: string; code: string; fullName: string }>
 
 export type Recipient = { bin: string; bank: string; account: string }
 export type ReceivingAccount = { bank: string; account: string; recipient: Recipient | null }

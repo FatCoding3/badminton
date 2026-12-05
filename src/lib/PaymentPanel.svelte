@@ -63,7 +63,8 @@
   const downloadUrl = $derived(!animating && exportedQr?.payload === payload ? exportedQr.url : '')
   const bankSearchKey = $derived(normalizeBankName(bankSearch))
   const matchingBanks = $derived(bankApps.filter((app) =>
-    normalizeBankName(app.name).includes(bankSearchKey) || normalizeBankName(app.scheme).includes(bankSearchKey),
+    [app.shortName, app.fullName, app.code, app.appName, app.scheme]
+      .some((name) => normalizeBankName(name).includes(bankSearchKey)),
   ))
   const selectedBank = $derived(bankApps.find((app) => app.scheme === selectedBankScheme))
   const bankHref = $derived(selectedBank && qrPayment && !animating
@@ -368,12 +369,12 @@
             class="transfer-bank-selector"
             type="button"
             aria-haspopup="dialog"
-            aria-label={selectedBank ? `Đổi ngân hàng, ${selectedBank.name}` : 'Chọn ngân hàng'}
+            aria-label={selectedBank ? `Đổi ngân hàng, ${selectedBank.shortName}` : 'Chọn ngân hàng'}
             onclick={openBankChooser}
           >
             {#if selectedBank}
               <img src={`${import.meta.env.BASE_URL}bank-icons/${selectedBank.scheme}.jpg`} alt="" width="30" height="30" />
-              <span>{selectedBank.name}</span>
+              {@render bankName(selectedBank)}
             {:else}
               <Icon name="wallet" size={20} />
               <span>Chọn ngân hàng</span>
@@ -384,7 +385,7 @@
             <a
               class="primary-button"
               href={bankHref}
-              aria-label={`Chuyển khoản qua ${selectedBank.name}`}
+              aria-label={`Chuyển khoản qua ${selectedBank.shortName}`}
               bind:this={launchBankLink}
             >
               <Icon name="transfer" size={20} />
@@ -399,6 +400,13 @@
         {/if}
       </div>
     </section>
+
+    {#snippet bankName(bank: (typeof bankApps)[number])}
+      <span class="transfer-bank-name">
+        <span>{bank.shortName}</span>
+        <small>{bank.fullName}</small>
+      </span>
+    {/snippet}
 
     <dialog class="transfer-bank-dialog" aria-labelledby="transfer-bank-heading" bind:this={bankDialog}>
       <header>
@@ -419,7 +427,7 @@
         {#each matchingBanks as app (app.scheme)}
           <li>
             <button type="button" aria-current={app.scheme === selectedBankScheme ? 'true' : undefined} onclick={() => chooseBank(app.scheme)}>
-              {app.name}
+              {@render bankName(app)}
               {#if app.scheme === selectedBankScheme}<Icon name="check" size={18} />{/if}
             </button>
           </li>
