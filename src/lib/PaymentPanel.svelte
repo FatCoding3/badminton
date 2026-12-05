@@ -6,7 +6,7 @@
   import { normalizeBankName, type ReceivingAccount } from './banks'
   import { largestVietQrPayload, matchesRecipient, readVietQrReference, vietQrPayload, type PaymentEntry } from './payment'
   import { paymentQrStyle, renderPaymentQrImage } from './payment-qr-image'
-  import { animateQrModules, qrFinderPath, qrPixelPath, qrPixels, type QrPixel } from './qr-animation'
+  import { animateQrEntrance, animateQrModules, qrEntranceSeeds, qrFinderPath, qrPixelPath, qrPixels, type QrPixel } from './qr-animation'
   import { money } from './sheets'
 
   let { entries, memo, receiving, ready, transferPage = false }: {
@@ -40,7 +40,7 @@
   let qr = $state.raw<{ payload: string; modules: BitMatrix } | null>(null)
   let pixelPath = $state('')
   let motionEnabled = $state(!reducedMotion.matches)
-  let transitioning = $state(false)
+  let transition = $state<'enter' | 'change'>()
   let visiblePixels: QrPixel[] | undefined
   let qrSizing: { capacity: string; version: number } | undefined
   let failedPayload = $state('')
@@ -59,7 +59,7 @@
   let exportedQr = $state.raw<{ payload: string; url: string } | null>(null)
   const qrPreview = $derived(qr?.payload === payload ? qr : null)
   const displayedQr = $derived(qrPreview ?? (motionEnabled && payload && failedPayload !== payload ? qr : null))
-  const animating = $derived(Boolean(displayedQr && motionEnabled && (transitioning || !qrPreview)))
+  const animating = $derived(Boolean(displayedQr && motionEnabled && (transition || !qrPreview)))
   const downloadUrl = $derived(!animating && exportedQr?.payload === payload ? exportedQr.url : '')
   const bankSearchKey = $derived(normalizeBankName(bankSearch))
   const matchingBanks = $derived(bankApps.filter((app) =>
@@ -69,10 +69,10 @@
   const bankHref = $derived(selectedBank && qrPayment && !animating
     ? bankTransferLink(selectedBank, qrPayment.payload, android)
     : null)
-  const displayedSummary = $derived((animating && settledSummary) || summary)
+  const displayedSummary = $derived((animating && transition !== 'enter' && settledSummary) || summary)
   const qrSize = $derived(displayedQr?.modules.size ?? 0)
   const previewSize = $derived(qrSize + 2 * previewWhiteMargin)
-  const finderPath = $derived(qrSize ? qrFinderPath(qrSize) : '')
+  const finderPath = $derived(qrSize && transition !== 'enter' ? qrFinderPath(qrSize) : '')
   const greenQuietZone = $derived(qrSize
     ? `${100 * greenMargin / (qrSize + 2 * qrOptions.margin)}%`
     : undefined)
@@ -119,7 +119,7 @@
       motionEnabled = !reducedMotion.matches
       if (!motionEnabled && qr) {
         showPixels(qrPixels(qr.modules))
-        transitioning = false
+        transition = undefined
       }
     }
     reducedMotion.addEventListener('change', updateMotion)
@@ -132,14 +132,14 @@
     const capacity = capacityPayload
     if (!text || (!transferPage && narrowViewport)) {
       visiblePixels = undefined
-      transitioning = false
+      transition = undefined
       qr = null
       return
     }
     failedPayload = ''
     if (mobile) {
       visiblePixels = undefined
-      transitioning = false
+      transition = undefined
       qr = null
     }
     let active = true
@@ -156,16 +156,23 @@
         qrSizing.version = Math.max(qrSizing.version, minimum.version)
         const options = { ...qrOptions, version: qrSizing.version }
         const modules = options.version === minimum.version ? minimum.modules : create(text, options).modules
-        transitioning = !mobile && !reducedMotion.matches && Boolean(
-          visiblePixels && qr?.modules.size === modules.size && panel?.getClientRects().length,
-        )
-        if (!transitioning) showPixels(qrPixels(modules))
+        const previous = qr
+        const canAnimate = !mobile && !reducedMotion.matches && Boolean(panel?.getClientRects().length)
+        if (canAnimate && (!previous || transition === 'enter')) {
+          transition = 'enter'
+          showPixels(qrEntranceSeeds(modules))
+        } else if (canAnimate && visiblePixels && previous?.modules.size === modules.size) {
+          transition = 'change'
+        } else {
+          transition = undefined
+          showPixels(qrPixels(modules))
+        }
         qr = { payload: text, modules }
       })
       .catch(() => {
         if (!active) return
         visiblePixels = undefined
-        transitioning = false
+        transition = undefined
         qr = null
         failedPayload = text
       })
@@ -174,11 +181,14 @@
 
   $effect(() => {
     if (!animating || !visiblePixels || !qrPreview) return
-    const target = qrPixels(qrPreview.modules)
-    return animateQrModules(visiblePixels, target, qrPreview.modules.size, showPixels, () => {
+    const { modules } = qrPreview
+    const target = qrPixels(modules)
+    const complete = () => {
       showPixels(target)
-      transitioning = false
-    })
+      transition = undefined
+    }
+    if (transition === 'enter') return animateQrEntrance(modules, visiblePixels, showPixels, complete)
+    return animateQrModules(visiblePixels, target, modules.size, showPixels, complete)
   })
 
   $effect(() => {
