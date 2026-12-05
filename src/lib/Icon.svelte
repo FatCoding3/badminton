@@ -16,14 +16,20 @@
     <path d="m5 12 4 4L19 6"/>
   {:else if name === 'chevron'}
     <path d="m6 9 6 6 6-6"/>
+  {:else if name === 'close'}
+    <path d="m6 6 12 12M18 6 6 18"/>
   {:else if name === 'qr'}
     <rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><path d="M14 14h3v3h-3zm7 0v3m-7 4h3m4 0h.01"/>
   {:else if name === 'download'}
     <path d="M12 3v12m-4-4 4 4 4-4M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+  {:else if name === 'transfer'}
+    <path d="M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4"/>
   {:else if name === 'sheet'}
     <path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10Zm0 0v7h7"/><path d="M8 13h8v5H8zm4 0v5"/>
   {:else if name === 'refresh'}
     <path d="M20 7V3m0 4h-4m4 0a8 8 0 0 0-14-1L4 8m0 9v4m0-4h4m-4 0a8 8 0 0 0 14 1l2-2"/>
+  {:else if name === 'loader'}
+    <path d="M21 12a9 9 0 1 1-9-9"/>
   {:else if name === 'info'}
     <circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>
   {:else if name === 'wallet'}

@@ -10,7 +10,7 @@
     "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json"
   },
   "dependencies": {
-    "html-to-image": "^1.11.13",
+    "fast-png": "^8.0.0",
     "qrcode": "^1.5.4"
   },
   "devDependencies": {

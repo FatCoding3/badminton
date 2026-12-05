@@ -145,7 +145,7 @@
 {#if transfer}
   <main class="shell transfer-page">
     <a class="back-link" href={base} onclick={(event) => navigate(event, base)}>Quay về</a>
-    <h1 bind:this={heading} tabindex="-1">Chuyển khoản</h1>
+    <h1 bind:this={heading} tabindex="-1">Trang thanh toán</h1>
     {@render feedback()}
 
     {#if data && entries.length}
@@ -164,7 +164,7 @@
           {/each}
         </ul>
       </section>
-      <PaymentPanel {entries} {memo} receiving={data.receiving} {ready} />
+      <PaymentPanel {entries} {memo} receiving={data.receiving} {ready} transferPage />
     {:else if data}
       <div class="message-card">
         <Icon name="players" size={25} />
@@ -177,7 +177,7 @@
     <section class="hero">
       <div class="hero-copy">
         <h1 bind:this={heading} tabindex="-1">Tổng hợp tiền<br class="mobile-break" /> cầu lông</h1>
-        <p>Chọn người chơi chưa trả để tạo mã chuyển khoản.</p>
+        <p>Xin vui lòng kiểm tra số tiền và chọn người bạn muốn trả ở dưới.</p>
       </div>
     </section>
 
@@ -202,9 +202,9 @@
   <div class="mobile-checkout">
     <div class="mobile-total" aria-live="polite"><span>Tổng tiền</span><strong>{money(total)}</strong></div>
     {#if ready && entries.length}
-      <a class="primary-button" href={transferUrl} onclick={(event) => navigate(event, transferUrl)}><Icon name="qr" size={19} /> Thanh toán</a>
+      <a class="primary-button" href={transferUrl} onclick={(event) => navigate(event, transferUrl)}><Icon name="wallet" size={19} /> Thanh toán</a>
     {:else}
-      <button class="primary-button" type="button" disabled><Icon name="qr" size={19} /> Thanh toán</button>
+      <button class="primary-button" type="button" disabled><Icon name="wallet" size={19} /> Thanh toán</button>
     {/if}
   </div>
 {/if}

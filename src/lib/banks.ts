@@ -51,14 +51,14 @@ const banks = [
 export type Recipient = { bin: string; bank: string; account: string }
 export type ReceivingAccount = { bank: string; account: string; recipient: Recipient | null }
 
-const normalize = (name: string) => name.toLowerCase().normalize('NFD')
+export const normalizeBankName = (name: string) => name.toLowerCase().normalize('NFD')
   .replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd').replace(/[^a-z0-9]/g, '')
 
 export function readReceivingAccount(bankName: string, accountNumber: string): ReceivingAccount {
   const name = bankName.trim()
   const account = accountNumber.trim()
-  const key = normalize(name)
-  const bank = banks.find((aliases) => aliases.some((alias) => normalize(alias) === key))
+  const key = normalizeBankName(name)
+  const bank = banks.find((aliases) => aliases.some((alias) => normalizeBankName(alias) === key))
   const compactAccount = account.replace(/\s/g, '')
   const recipient = bank && /^[a-z0-9]{4,19}$/i.test(compactAccount)
     ? { bin: bank[0], bank: bank[1], account: compactAccount }
